@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>indoor_rover</name>
+  <version>0.1.0</version>
+  <description>ROS 1 indoor rover reconstruction, mapping and navigation</description>
+  <maintainer email="284083416+chmuho@users.noreply.github.com">chmuho</maintainer>
+  <license>All rights reserved</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>rosserial_python</exec_depend>
+  <exec_depend>imu_complementary_filter</exec_depend>
+  <exec_depend>cartographer_ros</exec_depend>
+  <exec_depend>move_base</exec_depend>
+  <exec_depend>dwa_local_planner</exec_depend>
+  <exec_depend>navfn</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>map_server</exec_depend>
+  <exec_depend>ldlidar_stl_ros</exec_depend>
+</package>

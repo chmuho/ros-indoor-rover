@@ -1,0 +1,11 @@
+<launch>
+  <arg name="port" default="/dev/ttyUSB0"/>
+  <arg name="enable" default="false"/>
+  <group if="$(arg enable)">
+    <node name="rosserial" pkg="rosserial_python" type="serial_node.py" output="screen" required="true">
+      <param name="port" value="$(arg port)"/>
+      <param name="baud" value="57600"/>
+    </node>
+    <node name="drive_guard" pkg="indoor_rover" type="guard.py" required="true" output="screen"/>
+  </group>
+</launch>

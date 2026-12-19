@@ -1,35 +1,37 @@
 # ROS 실내 자율주행차
 
-2023년 IoT 프로그래밍 수업에서 5명이 함께 만든 소형 이동 로봇입니다. 라즈베리파이에서 센서 정보를 처리하고 경로를 계산한 뒤, Arduino Mega 2560에서 네 개의 스텝 모터를 제어했습니다.
+**목표 지점을 지정하면 로봇이 실내 지도를 만들며 상자를 피해 이동합니다.** 2023년 IoT 프로그래밍 수업에서 5명이 함께 만든 네 바퀴 로봇입니다. 저는 모터 구동과 ROS 속도 명령 연동을 중심으로 작업했고 센서부터 주행까지 팀과 함께 통합했습니다.
 
-**[웹에서 주행 영상 보기](https://chmuho.github.io/#rover)** · [영상 파일 보기](media/drive.mp4)
+[31초 주행 영상](https://chmuho.github.io/#rover) · [부품과 배선부터 첫 주행까지](docs/BUILD.md) · [당시 ROS 소스](reference/) · [재현용 실행 파일](launch/)
 
-![센서와 구동부를 조립한 실내 자율주행차](media/rover.jpg)
+| 조립한 차량 | RViz에 표시한 경로 |
+| --- | --- |
+| ![실내 주행차](media/rover.jpg) | ![실내 실험 경로](media/path.jpg) |
 
-## 맡은 작업
+[실험 영상](media/drive.mp4)의 첫 17초는 주행 중 앞에 놓인 상자를 피하는 장면입니다. 뒤 14초는 상자 사이를 통과하는 실험입니다. 두 구간 모두 4배속이며 소리는 제외했습니다.
 
-제가 맡은 부분은 차량 구동부입니다. 먼저 시리얼 입력으로 네 모터의 방향을 확인하고, 이후 ROS의 `cmd_vel` 메시지를 받아 전진과 후진, 회전 동작을 제어했습니다. 방향을 바꾸면서 이동할 때는 안쪽과 바깥쪽 바퀴의 속도를 다르게 설정했습니다. 센서 처리와 경로 계획, 통합 주행 시연은 팀 작업입니다.
+## 차량이 움직이는 과정
 
-| 단계 | 확인할 코드 | 바뀐 점 |
+![센서에서 바퀴까지 재현용 ROS 노드의 연결](media/flow.svg)
+
+| 단계 | 동작 | 코드 |
 | --- | --- | --- |
-| 6차 | [시리얼 입력](arduino/research_6_serial_input_4_motor_control/research_6_serial_input_4_motor_control.ino) | 키 입력으로 구동 방향 확인 |
-| 9차 | [ROS 연결](arduino/research_9_ros_cmd_vel_motor_control/research_9_ros_cmd_vel_motor_control.ino) | 속도 메시지를 모터 제어 함수에 연결 |
-| 10차 | [회전 제어](arduino/research_10_ros_cmd_vel_motor_control_v2/research_10_ros_cmd_vel_motor_control_v2.ino) | 직진과 회전을 동시에 지시할 때 좌우 속도를 조절 |
-| 팀 최종본 | [통합 스케치](arduino/research_final_ros_final/research_final_ros_final.ino) | 팀원이 후진 시 좌우 회전 처리를 수정 |
+| 1. 차체 조립 | 모터 네 개를 독립 연결하고, 차체 중심에서 센서까지의 위치와 방향을 기록합니다. | [배선](docs/BUILD.md#hardware) · [URDF](config/myrobot.urdf) |
+| 2. 센서 읽기 | LD06 한 바퀴의 거리와 MPU-9250의 가속도·회전 속도를 ROS 메시지로 보냅니다. | [센서 실행](launch/sensors.launch) · [IMU 변환](scripts/imu.py) |
+| 3. 지도 작성 | 관성 정보와 스캔을 맞춰 차체 위치를 추정하고 한 칸이 5cm인 지도를 표시합니다. | [Cartographer 설정](config/rover.lua) · [RViz](config/turtlebot3_navigation.rviz) |
+| 4. 목적지 이동 | Navfn은 지도 전체에서 경로를 찾습니다. DWA는 주변 장애물을 고려해 짧은 구간에서 실행할 속도를 고릅니다. | [통합 실행](launch/rover.launch) · [경로 계획 설정](navigation/) · [속도 추정](scripts/odom.py) |
+| 5. 바퀴 제어 | 센서와 명령 시각을 확인하고 USB로 전진·회전 명령을 보내 좌우 바퀴 속도로 변환합니다. | [명령 검사](scripts/guard.py) · [직렬 연결](launch/drive.launch) · [펌웨어](arduino/rover/) |
 
-## 센서에서 바퀴까지
+## 제작 과정과 최종본
 
-1. LD06 LiDAR로 주변 거리를 측정하고 IMU로 회전 정보를 얻습니다.
-2. Cartographer가 센서 정보를 바탕으로 실내 지도를 만듭니다. ROS의 `move_base`는 전체 경로와 주변 장애물을 고려한 국소 경로를 계산합니다.
-3. Arduino는 rosserial을 통해 `geometry_msgs/Twist` 메시지를 받습니다. `linear.x`와 `angular.z`의 부호와 크기를 사용해 동작을 선택합니다.
-4. 테스트 영상 앞 17초는 주행 중 앞에 놓인 상자를 지나가는 장면, 뒤 14초는 목적지로 가는 중에 상자 사이를 통과하는 장면입니다. 두 구간 모두 원본의 4배속이며 음성은 제외했습니다.
+처음에는 [시리얼 키 입력](arduino/research_6_serial_input_4_motor_control/)으로 바퀴 방향을 확인했습니다. 다음으로 [ROS 명령](arduino/research_9_ros_cmd_vel_motor_control/)을 연결했습니다. 곡선에서 안쪽 바퀴를 느리게 하는 [좌우 속도 제어](arduino/research_10_ros_cmd_vel_motor_control_v2/)를 거쳐 [팀 최종 스케치](arduino/research_final_ros_final/)에서는 후진 중 좌우 회전까지 보완했습니다.
 
-| 구동부 테스트 | 센서 조립 | RViz 경로 화면 |
-| --- | --- | --- |
-| ![모터 구동부](media/motors.jpg) | ![센서](media/sensors.jpg) | ![경로 표시](media/path.jpg) |
+| 당시 자료 | 저장 위치 |
+| --- | --- |
+| 센서 시작과 ROS 통합 실행, 차체 모델, SLAM, 시각화 | [reference/](reference/)의 launch 2개, URDF, Lua, RViz |
+| 전역·지역 비용 지도, DWA, move_base 등 | [navigation/](navigation/)의 YAML 6개 |
+| 차체 구동 실험과 통합 주행 | [Arduino 단계별 코드](arduino/) · [실험 사진과 영상](media/) |
 
-## 공개 범위와 재현 조건
+**재현할 때는 [제작 가이드](docs/BUILD.md)를 먼저 읽어 주세요.** 당시 파일에는 실험 PC의 패키지 경로와 별도로 설치했던 드라이버가 필요합니다. 재현용 ROS 1 패키지는 경로를 통합하고 센서 입력, 속도 추정, 펌웨어 통신 초기화와 명령 중단 처리를 보완했습니다. 구동은 기본으로 꺼져 있습니다.
 
-수업 당시의 [Arduino 스케치](arduino/)와 [ROS 내비게이션 설정](navigation/), 직접 촬영한 팀 실험 자료를 발췌한 기록입니다. 원본 코드의 작성 시점과 변경 내용을 유지하고 개인정보는 제외했습니다. Arduino 스케치는 단계별 독립 파일입니다. ROS 연동 버전은 rosserial과 AccelStepper 등의 라이브러리를 사용합니다.
-
-센서 드라이버, ROS 작업 공간, 장치별 연결 설정은 포함하지 않았습니다. 현재 보드에서 빌드하거나 실제 주행을 재검증하지 않았습니다. 영상은 당시 실내 실험 장면이며 모든 장애물 환경의 회피 성능을 보증하지 않습니다.
+주행 영상은 당시 팀 실험 기록입니다. 재현용 펌웨어는 Mega 2560 대상으로 컴파일했고 설정과 계산 로직은 오프라인 테스트로 확인했습니다. ROS 전체 실행과 실제 차량의 재주행은 검증 전입니다. 팀원의 이름·학번과 보고서는 공개하지 않습니다.

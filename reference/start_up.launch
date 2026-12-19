@@ -1,0 +1,32 @@
+<launch>
+
+<!--
+
+	lidar, mpu9250 드라이버를 구동하고
+	로봇을 서술하는 urdf를 robot_state_publisher로 알립니다.
+	mpu9250은 /imu/data_raw, /imu/mag를 만듭니다.
+	ld06_lidar는 /scan을 만듭니다.
+-->
+
+<param name="robot_description"
+    textfile="$(find ld06_lidar)/urdf/myrobot.urdf" />
+
+<!-- LiDAR Driver -->
+<node name="ld06_lidar" pkg="ld06_lidar" type="ld06_lidar" args="LD06" output="screen" >
+    <param name="serial_port" value="/dev/ttyS0"/>
+    <param name="lidar_frame" value="laser"/>
+    <remap from="/LiDAR/LD06" to="scan"/>
+ </node>
+
+<!-- IMU Driver -->
+<node pkg="mpu9250" name="imu" type="imu"/>
+
+<node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" />
+
+<!-- Raspberry Pi - Arduino 통신 -->
+<node pkg="rosserial_python" type="serial_node.py" name="rosserial" output="screen">
+  <param name="port" value="/dev/ttyUSB0" />
+  <param name="baud" value="57600" />
+</node>
+
+</launch>

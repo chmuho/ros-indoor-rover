@@ -1,0 +1,15 @@
+<launch>
+  <arg name="lidar_port" default="/dev/ttyS0"/>
+  <arg name="i2c_bus" default="1"/>
+  <arg name="imu_address" default="104"/>
+  <include file="$(find ldlidar_stl_ros)/launch/ld06.launch">
+    <arg name="port_name" value="$(arg lidar_port)"/>
+    <arg name="frame_id" value="laser"/>
+    <arg name="topic_name" value="scan"/>
+    <arg name="fix_to_base_link" value="false"/>
+  </include>
+  <node pkg="indoor_rover" type="imu.py" name="imu_raw" output="screen" required="true">
+    <param name="bus" value="$(arg i2c_bus)" type="int"/>
+    <param name="address" value="$(arg imu_address)" type="int"/>
+  </node>
+</launch>
