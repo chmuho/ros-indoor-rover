@@ -1,0 +1,6 @@
+global_frame: map
+robot_base_frame: base_link
+
+#footprint는 lidar 중심부로부터 로봇의 크기를 정의함. 단위는 [m]
+footprint:  [[0.10, 0.10], [-0.10, 0.10], [-0.10, -0.10], [0.10, -0.10]]
+footprint_padding: 0.1
